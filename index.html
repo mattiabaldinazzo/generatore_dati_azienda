@@ -1,4 +1,15 @@
 <!doctype html>
+<!--
+  Generatore dati azienda: pagina statica in un solo file, senza build e senza backend.
+  - Genera un record di fantasia (P.IVA, codice fiscale, IBAN validi) da copiare
+    campo per campo nella maschera "Crea nuova azienda".
+  - Strumenti: Lettore QR (zxing-wasm) e Pulizia documenti Word (JSZip), entrambi
+    nel browser, con le librerie in vendor/. Nessun file esce dal computer.
+  - Pulizia documenti Word: sostituisce i segnaposto <...> dei .docx con "_" e
+    toglie i content control dei segnaposto. Dettagli e limiti nella sezione 12
+    dello script. Funziona anche aprendo la pagina con doppio clic (file://);
+    il Lettore QR invece richiede il sito pubblicato o un server locale.
+-->
 <html lang="it" data-type="software" data-radius="sharp" data-buttons="pill" data-motion>
 <head>
 <meta charset="utf-8">
@@ -87,6 +98,7 @@
     font-variant-numeric:tabular-nums;
   }
   button{font:inherit; color:inherit}
+  [hidden]{display:none !important}
   :focus-visible{outline:2px solid var(--action); outline-offset:2px; border-radius:2px}
 
   .skip-link{
@@ -212,6 +224,7 @@
   .rail a.tool .n{border:0; border-radius:0; color:var(--ink)}
   .rail a.tool .n svg{width:18px; height:18px}
   .rail a.tool.active{border-color:var(--action)}
+  .rail li + li > a.tool{margin-top:var(--s-2)}
   .rail-reset{
     flex:none; padding:0; background:none; border:0; cursor:pointer;
     font-size:var(--t-label); color:var(--muted);
@@ -382,6 +395,31 @@
   }
 
   /* ---------------------------------------------------------------- footer */
+  /* ---------------------------------------------------------------- pulizia Word */
+  .doc-item{display:grid; gap:var(--s-3); padding:var(--s-4); border:1px solid var(--line); border-radius:var(--r-lg)}
+  .doc-head{display:flex; align-items:center; gap:var(--s-3)}
+  .doc-ico{display:grid; color:var(--muted); flex:none}
+  .doc-ico svg{width:20px; height:20px}
+  .doc-testa{min-width:0; margin-right:auto}
+  .doc-nome{font-size:var(--t-small); font-weight:500; word-break:break-all}
+  .doc-esito{font-size:var(--t-small); color:var(--muted)}
+  .doc-esito.bad{color:var(--bad)}
+  .doc-list{list-style:none; margin:0; padding:var(--s-3) 0 0; border-top:1px solid var(--line); display:grid; gap:var(--s-1); font-size:var(--t-small)}
+  .doc-list li{display:flex; align-items:flex-start; gap:var(--s-2); line-height:1.45}
+  .doc-list svg{width:14px; height:14px; flex:none; margin-top:3px}
+  .doc-list .ok svg{color:var(--ok)}
+  .doc-list .bad{color:var(--bad)}
+  .doc-list .warn svg{color:var(--chg)}
+  .docx-info{margin-top:var(--s-1); font-size:var(--t-small)}
+  .docx-info summary{cursor:pointer; font-weight:500; width:max-content; padding:var(--s-1) 0}
+  .docx-info ul{margin:var(--s-2) 0 0; padding-left:var(--s-4); max-width:62ch; color:var(--muted)}
+  .docx-info li{margin:var(--s-1) 0; line-height:1.55}
+  .docx-info code{font-family:var(--font-mono); font-size:var(--t-label); background:var(--card); padding:1px 4px; border-radius:var(--r-sm)}
+  @media (max-width:720px){
+    .doc-head{flex-wrap:wrap}
+    .qr-actions .btn{height:var(--btn-h)}
+  }
+
   /* le note stanno nella colonna principale: cosi' la barra laterale resta ferma fino in fondo */
   footer{margin-top:var(--s-7); font-size:var(--t-small); color:var(--muted)}
   footer .inner{border-top:1px solid var(--line); padding-top:var(--s-5)}
@@ -416,6 +454,7 @@
     .rail a .c{display:none}
     .rail a .t{overflow:visible}
     .rail a.tool{min-height:0}
+    .rail li + li > a.tool{margin-top:0}
     .rail-sep{flex:none; width:1px; margin:var(--s-1) var(--s-1); padding:0; border:0; background:var(--line); font-size:0}
     footer .inner{margin-left:0}
   }
@@ -452,7 +491,7 @@
     .btn,.copy,.regen{transform:none !important}
   }
   @media print{
-    header{position:static} .toolbar,.actions,.copy,.rail,.intro,.skip-link,#sez-qr{display:none}
+    header{position:static} .toolbar,.actions,.copy,.rail,.intro,.skip-link,#sez-qr,#sez-docx{display:none}
     .shell{display:block}
     body{background:#fff}
     footer .inner{margin-left:0}
@@ -511,6 +550,7 @@
           <li>P.IVA, codice fiscale e IBAN rispettano i caratteri di controllo: la maschera non li rifiuta.</li>
           <li>E-mail e PEC hanno sempre <code>.test</code> prima della chiocciola; telefono e fax hanno un prefisso vero seguito da sequenze di comodo (0000123, 5555555, 1234567): nessuno dei due coincide con contatti reali.</li>
           <li>Il <b>Lettore QR</b> in fondo legge i QR da immagini incollate con <code>Ctrl+V</code>, trascinate o scelte dal PC, anche piu' di una alla volta. I link non si aprono da soli: controlla il dominio prima di premere <b>Apri</b>.</li>
+          <li><b>Pulizia documenti Word</b> sostituisce i segnaposto di campo dei <code>.docx</code> con <code>_</code> e ti restituisce un file con lo stesso nome piu' <i>- pulito</i>. Anche qui tutto resta nel browser.</li>
           <li>Le tendine usano le voci reali della maschera. Se ne arrivano di nuove, le aggiorni in un solo punto: l'oggetto <code>CFG</code> in cima allo script.</li>
         </ul>
       </div>
@@ -537,6 +577,38 @@
         </div>
         <p class="qr-msg" id="qrMsg" role="status" aria-live="polite"></p>
         <div class="qr-out" id="qrOut"></div>
+      </div>
+    </section>
+
+    <section id="sez-docx" aria-labelledby="docxTitolo">
+      <div class="sect-head">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/></svg></span>
+        <h2 id="docxTitolo">Pulizia documenti Word</h2>
+        <span class="count">Elaborato nel browser, nessun invio</span>
+      </div>
+      <div class="qr">
+        <div class="qr-drop" id="docxDrop">
+          <p><b>Trascina</b> qui uno o piu' file <b>.docx</b> o sceglili dal PC: ogni segnaposto di campo diventa <code>_</code>.</p>
+          <div class="qr-actions">
+            <button class="btn" id="docxFileBtn" type="button">Scegli documenti</button>
+            <button class="btn" id="docxReset" type="button" disabled>Rimuovi documenti</button>
+            <input type="file" id="docxFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+          </div>
+          <details class="docx-info">
+            <summary>Come funziona</summary>
+            <ul>
+              <li>Cerca i segnaposto scritti tra <code>&lt;</code> e <code>&gt;</code>, per esempio <code>&lt;Content Select =&ldquo;./ CAMPO&rdquo;/&gt;</code>, nel corpo, nelle tabelle, nelle caselle di testo, nelle intestazioni, nei pie' di pagina e nelle note. Ogni segnaposto diventa un solo <code>_</code>, anche se Word lo ha spezzato in piu' pezzi con formattazioni diverse.</li>
+              <li>Toglie i content control che fanno da segnaposto (blocchi Parti rapide), cosi' Word non rimette il testo predefinito. Lascia quelli legittimi, come il numero di pagina.</li>
+              <li>Modifica solo il testo: stili, immagini, intestazioni, formattazione e tutte le altre parti del file restano identiche.</li>
+              <li>Non tocca il testo cancellato con le revisioni attive. Un segnaposto spezzato su due paragrafi, o un paragrafo con <code>&lt;</code> e <code>&gt;</code> non abbinati, viene lasciato com'e' e segnalato.</li>
+              <li>A fine lavoro riapre il file prodotto e verifica che non resti nessun segnaposto, che il testo coincida con l'originale e che le altre parti siano identiche.</li>
+              <li>Accetta solo <code>.docx</code>: i file <code>.doc</code>, <code>.docm</code> o protetti da password vanno prima salvati come <code>.docx</code> senza password.</li>
+            </ul>
+          </details>
+        </div>
+        <p class="qr-msg" id="docxMsg" role="status" aria-live="polite"></p>
+        <div class="qr-actions" style="margin:0 0 var(--s-3)"><button class="btn" id="docxTutti" type="button" hidden>Scarica tutti (ZIP)</button></div>
+        <div class="qr-out" id="docxOut"></div>
       </div>
     </section>
 
@@ -1219,6 +1291,7 @@ const ICON = {
   alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>',
   file:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>',
   down:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  word:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/></svg>',
   qr:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>',
   regen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"/><path d="M3 21v-5h5"/></svg>'
 };
@@ -1400,6 +1473,15 @@ function creaRail(){
   aQr.append(icoQr, el("span", "t", "Lettore QR"), el("span", "c"));
   liQr.appendChild(aQr);
   list.appendChild(liQr);
+  const liDoc = el("li");
+  const aDoc = el("a", "tool");
+  aDoc.href = "#sez-docx";
+  aDoc.dataset.sez = "docx";
+  const icoDoc = el("span", "n");
+  icoDoc.innerHTML = ICON.word;
+  aDoc.append(icoDoc, el("span", "t", "Pulizia Word"), el("span", "c"));
+  liDoc.appendChild(aDoc);
+  list.appendChild(liDoc);
 }
 
 function aggiornaAvanzamento(){
@@ -1894,7 +1976,546 @@ async function qrDaImmagini(lista, origine){
 })();
 
 /* =========================================================================
-   12. AVVIO
+   12. PULIZIA DOCUMENTI WORD
+   Cosa fa: in un .docx sostituisce ogni segnaposto <...> con "_" e rimuove
+   i content control che fanno da segnaposto (Parti rapide).
+   Come lavora: chirurgia testuale sull'XML originale. Non usa DOMParser /
+   XMLSerializer per riscrivere: tocca solo il contenuto dei <w:t> e toglie
+   i wrapper <w:sdt> dei segnaposto. Tutto il resto resta byte per byte.
+   Limiti: prefisso "w:" (quello che Word usa sempre); il testo cancellato con
+   le revisioni (<w:delText>) non viene toccato; un segnaposto spezzato su
+   piu' paragrafi viene segnalato e lasciato com'e'.
+   ========================================================================= */
+
+// Parti che contengono testo visibile
+const DOCX_PARTI = /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/;
+// Segnaposto: <...> senza spazio subito dopo "<" ne' subito prima di ">".
+// Cosi' "se a < b e c > d" (punteggiatura) non viene scambiato per un segnaposto.
+const DOCX_SEGNAPOSTO = /<(?!\s)[^<>]*(?<!\s)>/g;
+const haSegnaposto = t => { DOCX_SEGNAPOSTO.lastIndex = 0; return DOCX_SEGNAPOSTO.test(t); };
+
+// Entita' XML -> testo e ritorno (solo & < > in uscita, come chiede Word)
+function xmlDecodifica(s){
+  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|lt|gt|amp|quot|apos);/g, (m, e) => {
+    if (e === "lt") return "<";
+    if (e === "gt") return ">";
+    if (e === "amp") return "&";
+    if (e === "quot") return '"';
+    if (e === "apos") return "'";
+    if (e[1] === "x" || e[1] === "X") return String.fromCodePoint(parseInt(e.slice(2), 16));
+    return String.fromCodePoint(parseInt(e.slice(1), 10));
+  });
+}
+function xmlCodifica(s){
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Testo visibile di un frammento XML: concatena il contenuto dei <w:t>
+// <w:t/> vuoto oppure <w:t ...>testo</w:t>
+const RE_WT = /<w:t(?=[\s\/])[^>]*\/>|<w:t(?=[\s>])([^>]*)>([\s\S]*?)<\/w:t>/g;
+function testoDi(xml){
+  let t = "";
+  RE_WT.lastIndex = 0;
+  let m;
+  while ((m = RE_WT.exec(xml))){ if (m[2] !== undefined) t += xmlDecodifica(m[2]); }
+  return t;
+}
+
+/* -------------------------------------------------------------------------
+   1. UNWRAP dei content control segnaposto
+   Un <w:sdt> si toglie (resta il contenuto di <w:sdtContent>) se:
+   - il suo contenuto ha un segnaposto <...>, oppure
+   - <w:sdtPr> ha <w:placeholder> e la galleria e' "Quick Parts".
+   Mai se e' un oggetto di galleria (<w:docPartObj>: numeri di pagina,
+   sommario, copertine): quelli sono content control legittimi.
+   ------------------------------------------------------------------------- */
+const RE_SDT = /<w:sdt(?=[\s>\/])[^>]*?(\/?)>|<\/w:sdt>/g;
+
+// Trova i <w:sdt> di primo livello nel testo: [{inizio, fine}]
+function sdtPrimoLivello(xml){
+  const out = [];
+  let prof = 0, inizio = -1, m;
+  RE_SDT.lastIndex = 0;
+  while ((m = RE_SDT.exec(xml))){
+    if (m[0][1] === "/"){                       // </w:sdt>
+      prof--;
+      if (prof === 0) out.push({ inizio, fine: m.index + m[0].length });
+    } else if (!m[1]){                          // <w:sdt ...> (non vuoto)
+      if (prof === 0) inizio = m.index;
+      prof++;
+    }
+  }
+  return out;
+}
+
+// Parti di un <w:sdt>: proprieta' e contenuto (gestisce sdtContent annidati)
+function partiSdt(sdt){
+  const pr = /<w:sdtPr(?=[\s>])[\s\S]*?<\/w:sdtPr>|<w:sdtPr\/>/.exec(sdt);
+  const apre = /<w:sdtContent(?=[\s>\/])[^>]*?(\/?)>/.exec(sdt);
+  if (!apre || apre[1]) return { pr: pr ? pr[0] : "", contenuto: "", da: -1 };
+  const re = /<w:sdtContent(?=[\s>\/])[^>]*?(\/?)>|<\/w:sdtContent>/g;
+  re.lastIndex = apre.index;
+  let prof = 0, m, da = apre.index + apre[0].length;
+  while ((m = re.exec(sdt))){
+    if (m[0][1] === "/"){ prof--; if (prof === 0) return { pr: pr ? pr[0] : "", contenuto: sdt.slice(da, m.index), da }; }
+    else if (!m[1]) prof++;
+  }
+  return { pr: pr ? pr[0] : "", contenuto: sdt.slice(da), da };
+}
+
+function sdtDaTogliere(pr, contenuto){
+  if (/<w:docPartObj[\s>\/]/.test(pr)) return false;   // numeri di pagina, sommario...
+  const segnaposto = haSegnaposto(testoDi(contenuto));
+  const partiRapide = /<w:placeholder[\s>\/]/.test(pr) &&
+                      /<w:docPartGallery\s+w:val="Quick Parts"/.test(pr);
+  return segnaposto || partiRapide;
+}
+
+// Ritorna { xml, rimossi }. Lavora dall'interno verso l'esterno.
+function togliSdt(xml){
+  const blocchi = sdtPrimoLivello(xml);
+  if (!blocchi.length) return { xml, rimossi: 0 };
+  let out = "", da = 0, rimossi = 0;
+  for (const b of blocchi){
+    const sdt = xml.slice(b.inizio, b.fine);
+    const { pr, contenuto, da: daC } = partiSdt(sdt);
+    const interno = togliSdt(contenuto);              // prima i content control annidati
+    rimossi += interno.rimossi;
+    out += xml.slice(da, b.inizio);
+    if (sdtDaTogliere(pr, interno.xml)){
+      out += interno.xml;
+      rimossi++;
+    } else if (interno.rimossi){
+      // il wrapper resta, cambia solo il contenuto
+      out += sdt.slice(0, daC) + interno.xml + sdt.slice(daC + contenuto.length);
+    } else {
+      out += sdt;
+    }
+    da = b.fine;
+  }
+  return { xml: out + xml.slice(da), rimossi };
+}
+
+/* -------------------------------------------------------------------------
+   2. PARAGRAFI e loro <w:t>
+   Un paragrafo dentro una casella di testo e' un <w:p> annidato in un altro:
+   ogni <w:t> appartiene al paragrafo aperto piu' interno.
+   ------------------------------------------------------------------------- */
+const RE_TOKEN = /<w:p(?=[\s>\/])[^>]*?(\/?)>|<\/w:p>|<w:t(?=[\s\/])[^>]*\/>|<w:t(?=[\s>])([^>]*)>([\s\S]*?)<\/w:t>/g;
+
+// [{ runs: [{ inizio, fine, apertura, testo, raw }] }] in ordine di chiusura
+function paragrafi(xml){
+  const pila = [], chiusi = [];
+  RE_TOKEN.lastIndex = 0;
+  let m;
+  while ((m = RE_TOKEN.exec(xml))){
+    const tok = m[0];
+    if (tok.startsWith("</w:p>")){
+      if (pila.length) chiusi.push(pila.pop());
+    } else if (tok.startsWith("<w:p")){
+      if (!m[1]) pila.push({ runs: [] });
+    } else {
+      // <w:t>
+      if (m[3] === undefined) continue;                     // <w:t/> vuoto
+      const raw = m[3];
+      const apertura = "<w:t" + m[2] + ">";
+      const run = { inizio: m.index, fine: m.index + tok.length, apertura, raw, testo: xmlDecodifica(raw) };
+      if (pila.length) pila[pila.length - 1].runs.push(run);
+    }
+  }
+  return chiusi;
+}
+
+/* -------------------------------------------------------------------------
+   3. SOSTITUZIONE dei segnaposto in un paragrafo
+   Il "_" va nel run del primo carattere del segnaposto, gli altri caratteri
+   spariscono dai loro run, tutto il resto resta nel run originale.
+   ------------------------------------------------------------------------- */
+function contaCar(s, c){ let n = 0; for (const x of s) if (x === c) n++; return n; }
+
+function sostituisciParagrafo(p){
+  const testo = p.runs.map(r => r.testo).join("");
+  const res = { sostituiti: 0, saltato: false, testo };
+  if (!testo.includes("<") && !testo.includes(">")) return res;
+  if (contaCar(testo, "<") !== contaCar(testo, ">")){ res.saltato = true; return res; }
+
+  // a quale run appartiene ogni carattere (indici UTF-16, come la regex)
+  const runDi = [];
+  p.runs.forEach((r, i) => { for (let k = 0; k < r.testo.length; k++) runDi.push(i); });
+  const nuovi = p.runs.map(() => "");
+  const togli = new Uint8Array(testo.length);    // 1 = rimuovi, 2 = metti "_"
+  DOCX_SEGNAPOSTO.lastIndex = 0;
+  let m;
+  while ((m = DOCX_SEGNAPOSTO.exec(testo))){
+    togli[m.index] = 2;
+    for (let k = m.index + 1; k < m.index + m[0].length; k++) togli[k] = 1;
+    res.sostituiti++;
+  }
+  if (!res.sostituiti) return res;
+  for (let k = 0; k < testo.length; k++){
+    if (togli[k] === 1) continue;
+    nuovi[runDi[k]] += togli[k] === 2 ? "_" : testo[k];
+  }
+  res.nuovi = nuovi;
+  return res;
+}
+
+// Apertura del <w:t>: xml:space="preserve" se il testo inizia o finisce con uno spazio
+function aperturaWt(apertura, testo){
+  if (!/^\s|\s$/.test(testo) || /xml:space=/.test(apertura)) return apertura;
+  return apertura.replace(/>$/, ' xml:space="preserve">');
+}
+
+/* -------------------------------------------------------------------------
+   4. UNA PARTE XML: unwrap + sostituzione, con le modifiche applicate
+   dal fondo per non spostare gli indici
+   ------------------------------------------------------------------------- */
+function pulisciParte(xml){
+  const u = togliSdt(xml);
+  const lista = paragrafi(u.xml);
+  const modifiche = [];
+  let sostituiti = 0, saltati = 0;
+  for (const p of lista){
+    const r = sostituisciParagrafo(p);
+    if (r.saltato){ saltati++; continue; }
+    if (!r.sostituiti) continue;
+    sostituiti += r.sostituiti;
+    p.runs.forEach((run, i) => {
+      if (r.nuovi[i] === run.testo) return;                // run non toccato: resta identico
+      modifiche.push({ inizio: run.inizio, fine: run.fine,
+        testo: aperturaWt(run.apertura, r.nuovi[i]) + xmlCodifica(r.nuovi[i]) + "</w:t>" });
+    });
+  }
+  // una sola passata: pezzi originali e <w:t> riscritti, in ordine
+  modifiche.sort((a, b) => a.inizio - b.inizio);
+  const pezzi = [];
+  let da = 0;
+  for (const md of modifiche){ pezzi.push(u.xml.slice(da, md.inizio), md.testo); da = md.fine; }
+  pezzi.push(u.xml.slice(da));
+  const out = pezzi.join("");
+  return { xml: out, cambiato: out !== xml, sostituiti, rimossi: u.rimossi, saltati };
+}
+
+// Testi dei paragrafi in ordine di documento (per le verifiche)
+function testiParagrafi(xml){
+  // ordine di chiusura: per confrontare due versioni basta che sia lo stesso criterio
+  return paragrafi(xml).map(p => p.runs.map(r => r.testo).join(""));
+}
+
+/* -------------------------------------------------------------------------
+   5. DOCUMENTO: legge lo ZIP, pulisce le parti, verifica, riscrive
+   ------------------------------------------------------------------------- */
+async function riconosciFile(buf, nome){
+  const b = new Uint8Array(buf.slice(0, 8));
+  const ole = b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0;
+  const zip = b[0] === 0x50 && b[1] === 0x4B;
+  const est = (nome.match(/\.([^.]+)$/) || [, ""])[1].toLowerCase();
+  if (est === "docm") return "File .docm (con macro): non supportato, salvalo come .docx";
+  if (est === "doc" || (ole && est !== "docx")) return "Formato .doc di Word 97-2003: aprilo in Word e salvalo come .docx";
+  if (ole) return "Documento protetto da password: togli la password in Word e riprova";
+  if (est !== "docx") return "Non e' un file .docx";
+  if (!zip) return "File danneggiato o non e' un vero .docx (non e' uno ZIP)";
+  return "";
+}
+
+// Metodo di compressione della parte nell'originale (JSZip 3.10.1: _data.compression.magic)
+function metodoOriginale(f){
+  const c = f._data && f._data.compression;
+  return c && c.magic === "\x00\x00" ? "STORE" : "DEFLATE";
+}
+
+async function pulisciDocx(JSZip, buf, nome){
+  const errore = await riconosciFile(buf, nome);
+  if (errore) return { nome, errore };
+  let zip;
+  try { zip = await JSZip.loadAsync(buf); }
+  catch (_) { return { nome, errore: "ZIP non leggibile: il file e' danneggiato" }; }
+  if (!zip.file("word/document.xml")) return { nome, errore: "Non contiene word/document.xml: non e' un documento Word" };
+  if (zip.file("word/vbaProject.bin")) return { nome, errore: "Contiene macro: non supportato" };
+
+  const res = { nome, sostituiti: 0, rimossi: 0, saltati: 0, parti: [], verifiche: [] };
+  const originali = {}, nuove = {};
+  for (const percorso of Object.keys(zip.files)){
+    if (!DOCX_PARTI.test(percorso) || zip.files[percorso].dir) continue;
+    const xml = await zip.file(percorso).async("string");
+    const r = pulisciParte(xml);
+    res.sostituiti += r.sostituiti;
+    res.rimossi += r.rimossi;
+    res.saltati += r.saltati;
+    if (r.saltati) res.parti.push(percorso + ": " + r.saltati + (r.saltati === 1 ? " paragrafo saltato" : " paragrafi saltati") +
+      " (< e > non bilanciati: segnaposto su piu' paragrafi o simboli usati come testo)");
+    if (r.cambiato){ originali[percorso] = xml; nuove[percorso] = r.xml; }
+  }
+  if (!Object.keys(nuove).length){ res.giaPulito = true; return res; }
+
+  // Nuovo ZIP con le parti nello stesso ordine dell'originale ([Content_Types].xml
+  // resta in testa), stesso metodo di compressione, nessuna cartella aggiunta.
+  // Le parti non modificate sono copiate byte per byte.
+  const out = new JSZip();
+  for (const percorso of Object.keys(zip.files)){
+    const f = zip.files[percorso];
+    if (f.dir) continue;
+    const dati = nuove[percorso] !== undefined ? nuove[percorso] : await f.async("uint8array");
+    out.file(percorso, dati, {
+      createFolders: false, date: f.date, binary: nuove[percorso] === undefined,
+      compression: metodoOriginale(f)
+    });
+  }
+  const blob = await out.generateAsync({
+    type: "uint8array", compressionOptions: { level: 6 },
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  });
+  res.dati = blob;
+  res.verifiche = await verifica(JSZip, buf, blob, originali, nuove);
+  return res;
+}
+
+/* -------------------------------------------------------------------------
+   6. VERIFICHE sul file prodotto (riaperto da zero)
+   ------------------------------------------------------------------------- */
+async function verifica(JSZip, bufOrig, datiNuovi, originali, nuove){
+  const v = [];
+  const a = await JSZip.loadAsync(bufOrig);
+  const b = await JSZip.loadAsync(datiNuovi);
+  const elenco = z => Object.keys(z.files).filter(k => !z.files[k].dir).sort();
+  const la = elenco(a), lb = elenco(b);
+
+  // a. stesse parti, uniche differenze nei file XML modificati
+  const stesse = la.length === lb.length && la.every((k, i) => k === lb[i]);
+  let diverse = [];
+  if (stesse){
+    for (const k of la){
+      const x = await a.file(k).async("uint8array");
+      const y = await b.file(k).async("uint8array");
+      let uguali = x.length === y.length;
+      for (let i = 0; uguali && i < x.length; i++) if (x[i] !== y[i]) uguali = false;
+      if (!uguali) diverse.push(k);
+    }
+  }
+  const attese = Object.keys(nuove).sort();
+  v.push({ ok: stesse && diverse.join() === attese.join(),
+    testo: stesse ? "ZIP: " + la.length + " parti, identiche all'originale tranne " + (diverse.join(", ") || "nessuna")
+                  : "ZIP: l'elenco delle parti non coincide con l'originale" });
+
+  // b. nessun < o > nel testo; c. testo = originale con i segnaposto sostituiti
+  let residui = 0, punteggiatura = 0, diversi = 0, conteggioOk = true, xmlOk = true;
+  for (const k of Object.keys(nuove)){
+    const nuovo = await b.file(k).async("string");
+    if (typeof DOMParser !== "undefined"){
+      const doc = new DOMParser().parseFromString(nuovo, "application/xml");
+      if (doc.getElementsByTagName("parsererror").length) xmlOk = false;
+    }
+    const tn = testiParagrafi(nuovo);
+    const to = testiParagrafi(togliSdt(originali[k]).xml);
+    if (tn.length !== to.length){ conteggioOk = false; continue; }
+    tn.forEach((t, i) => {
+      const bilanciato = contaCar(to[i], "<") === contaCar(to[i], ">");
+      const atteso = bilanciato ? to[i].replace(DOCX_SEGNAPOSTO, "_") : to[i];
+      if (t !== atteso) diversi++;
+      if (bilanciato && haSegnaposto(t)) residui++;
+      else if (/[<>]/.test(t)) punteggiatura++;
+    });
+  }
+  v.push({ ok: residui === 0, testo: residui ? residui + " paragrafi con segnaposto residui"
+    : "Nessun segnaposto residuo nel testo" + (punteggiatura ? " (" + punteggiatura + (punteggiatura === 1 ? " paragrafo usa" : " paragrafi usano") + " < o > come testo normale: lasciati com'erano)" : "") });
+  v.push({ ok: conteggioOk && diversi === 0,
+    testo: !conteggioOk ? "Il numero di paragrafi e' cambiato"
+         : diversi ? diversi + " paragrafi con testo diverso dall'atteso"
+         : "Testo identico all'originale, paragrafo per paragrafo, con i segnaposto sostituiti da _" });
+  if (typeof DOMParser !== "undefined") v.push({ ok: xmlOk, testo: xmlOk ? "XML ben formato" : "XML non valido in una parte modificata" });
+  return v;
+}
+
+
+/* -------------------------------------------------------------------------
+   7. INTERFACCIA della sezione "Pulizia documenti Word"
+   JSZip (vendor/jszip.min.js) si carica al primo uso; funziona anche
+   aprendo la pagina con doppio clic (file://). Nessun file esce dal PC.
+   ------------------------------------------------------------------------- */
+
+let docxLib = null;
+function docxCaricaLib(){
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  if (docxLib) return docxLib;
+  docxLib = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "vendor/jszip.min.js";
+    s.onload = () => window.JSZip ? resolve(window.JSZip) : reject(new Error("libreria ZIP non disponibile"));
+    s.onerror = () => reject(new Error("vendor/jszip.min.js non trovato"));
+    document.head.appendChild(s);
+  });
+  docxLib.catch(() => { docxLib = null; });
+  return docxLib;
+}
+
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+let docxRisultati = [];
+let docxInCorso = false;
+
+function docxMsg(testo, tipo){
+  const m = document.getElementById("docxMsg");
+  m.textContent = testo || "";
+  m.className = "qr-msg" + (tipo ? " " + tipo : "");
+}
+
+function docxNomePulito(nome){
+  return nome.replace(/\.docx$/i, "") + " - pulito.docx";
+}
+
+function docxScarica(dati, nome, tipo){
+  const url = URL.createObjectURL(new Blob([dati], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function docxVoce(ok, testo, tipo){
+  const li = el("li", tipo || (ok ? "ok" : "bad"));
+  li.innerHTML = ok ? ICON.check : ICON.alert;
+  li.appendChild(document.createTextNode(testo));
+  return li;
+}
+
+function docxScheda(r){
+  const item = el("div", "doc-item");
+  const head = el("div", "doc-head");
+  const ico = el("span", "doc-ico");
+  ico.innerHTML = ICON.word;
+  const testa = el("div", "doc-testa");
+  testa.appendChild(el("div", "doc-nome", r.nome));
+
+  let esito;
+  if (r.errore) esito = el("div", "doc-esito bad", r.errore);
+  else if (r.giaPulito) esito = el("div", "doc-esito", "Gia' pulito: nessun segnaposto, file non riscritto");
+  else esito = el("div", "doc-esito",
+    r.sostituiti + (r.sostituiti === 1 ? " segnaposto sostituito" : " segnaposto sostituiti") + ", " +
+    r.rimossi + (r.rimossi === 1 ? " content control rimosso" : " content control rimossi"));
+  testa.appendChild(esito);
+  head.append(ico, testa);
+
+  if (r.dati){
+    const btn = el("button", "copy");
+    btn.type = "button";
+    btn.innerHTML = ICON.down + '<span class="copy-t">Scarica</span>';
+    btn.setAttribute("aria-label", "Scarica " + docxNomePulito(r.nome));
+    btn.title = docxNomePulito(r.nome);
+    btn.addEventListener("click", () => docxScarica(r.dati, docxNomePulito(r.nome), DOCX_MIME));
+    head.appendChild(btn);
+  }
+  item.appendChild(head);
+
+  const lista = el("ul", "doc-list");
+  (r.parti || []).forEach(p => lista.appendChild(docxVoce(false, p, "warn")));
+  (r.verifiche || []).forEach(v => lista.appendChild(docxVoce(v.ok, v.testo)));
+  if (lista.children.length) item.appendChild(lista);
+  return item;
+}
+
+function docxStatoPulsanti(){
+  const puliti = docxRisultati.filter(r => r.dati);
+  document.getElementById("docxReset").disabled = docxInCorso || !docxRisultati.length;
+  const tutti = document.getElementById("docxTutti");
+  tutti.hidden = puliti.length < 2;
+  tutti.disabled = docxInCorso;
+}
+
+function docxPulisciElenco(){
+  docxRisultati = [];
+  document.getElementById("docxOut").textContent = "";
+  docxStatoPulsanti();
+}
+
+async function docxDaFile(lista){
+  if (docxInCorso){ toast("Attendi la fine dell'elaborazione in corso"); return; }
+  const file = [...lista].filter(Boolean);
+  if (!file.length) return;
+  docxInCorso = true;
+  docxPulisciElenco();
+  docxStatoPulsanti();
+  const out = document.getElementById("docxOut");
+  let JSZipLib;
+  try { JSZipLib = await docxCaricaLib(); }
+  catch (e) {
+    docxMsg("Pulizia non disponibile: " + e.message + ". Ricarica la pagina.", "bad");
+    docxInCorso = false; docxStatoPulsanti();
+    return;
+  }
+
+  try {
+    for (let i = 0; i < file.length; i++){
+      const f = file[i];
+      docxMsg(file.length > 1 ? "Elaborazione " + (i + 1) + " di " + file.length + ": " + f.name : "Elaborazione di " + f.name + "...");
+      let r;
+      try { r = await pulisciDocx(JSZipLib, await f.arrayBuffer(), f.name); }
+      catch (e) { r = { nome: f.name, errore: "Errore imprevisto: " + (e.message || e.name) + ". Il file non e' stato modificato." }; }
+      docxRisultati.push(r);
+      out.appendChild(docxScheda(r));
+      docxStatoPulsanti();
+    }
+    const puliti = docxRisultati.filter(r => r.dati).length;
+    const gia = docxRisultati.filter(r => r.giaPulito).length;
+    const err = docxRisultati.filter(r => r.errore).length;
+    const ko = docxRisultati.filter(r => (r.verifiche || []).some(v => !v.ok)).length;
+    const parti = [];
+    parti.push(puliti === 1 ? "1 documento pulito" : puliti + " documenti puliti");
+    if (gia) parti.push(gia === 1 ? "1 gia' pulito" : gia + " gia' puliti");
+    if (err) parti.push(err === 1 ? "1 non elaborato" : err + " non elaborati");
+    if (ko) parti.push(ko === 1 ? "1 con verifiche non superate: controllalo prima di usarlo" : ko + " con verifiche non superate: controllali prima di usarli");
+    docxMsg(parti.join(", "), err || ko || !puliti ? "bad" : "ok");
+  } finally {
+    docxInCorso = false;
+    docxStatoPulsanti();
+  }
+}
+
+async function docxScaricaTutti(){
+  const puliti = docxRisultati.filter(r => r.dati);
+  if (!puliti.length) return;
+  const JSZipLib = await docxCaricaLib();
+  const zip = new JSZipLib();
+  const usati = new Set();
+  puliti.forEach(r => {
+    let nome = docxNomePulito(r.nome), k = 2;
+    while (usati.has(nome)) nome = docxNomePulito(r.nome).replace(/\.docx$/, " (" + (k++) + ").docx");
+    usati.add(nome);
+    zip.file(nome, r.dati, { binary: true, compression: "STORE" });
+  });
+  const dati = await zip.generateAsync({ type: "uint8array" });
+  docxScarica(dati, "documenti puliti.zip", "application/zip");
+}
+
+(function docxInit(){
+  const file = document.getElementById("docxFile");
+  const drop = document.getElementById("docxDrop");
+  document.getElementById("docxFileBtn").addEventListener("click", () => file.click());
+  file.addEventListener("change", () => {
+    if (file.files.length) docxDaFile(file.files);
+    file.value = "";
+  });
+  document.getElementById("docxReset").addEventListener("click", () => {
+    docxPulisciElenco();
+    docxMsg("");
+    toast("Documenti rimossi dall'elenco");
+  });
+  document.getElementById("docxTutti").addEventListener("click", docxScaricaTutti);
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault();
+    drop.classList.add("over");
+  }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", e => {
+    e.preventDefault();
+    const files = e.dataTransfer ? e.dataTransfer.files : [];
+    if (files.length) docxDaFile(files);
+  });
+})();
+
+/* =========================================================================
+   13. AVVIO
    ========================================================================= */
 
 function nuovoRecord(){
